@@ -1,0 +1,9 @@
+# Cross-platform runtime dependencies for decompstat-mcp (Linux, macOS, Windows).
+# decompstat==1.0.1 is distributed via Zenodo (not PyPI) and pinned by SHA-256.
+decompstat @ https://zenodo.org/records/23954247/files/decompstat-1.0.1-py3-none-any.whl#sha256=3fcc3899e0190398d8140caf89694ef33acabfea99d23410fc4e89cce33842dd
+fastmcp>=4.2.9,<5.0
+pydantic>=2.12.0,<3.0
+PyYAML>=6.0
+numpy>=1.23
+pandas>=2.0
+scipy>=1.10

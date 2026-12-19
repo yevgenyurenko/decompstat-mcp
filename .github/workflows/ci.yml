@@ -1,0 +1,90 @@
+name: CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate-citation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate CITATION.cff against CFF 1.2.0 schema (isolated env)
+        run: |
+          python -m venv .cff-venv
+          .cff-venv/bin/pip install --upgrade pip
+          .cff-venv/bin/pip install "cffconvert>=2.0,<3.0"
+          .cff-venv/bin/cffconvert --validate -i CITATION.cff
+          rm -rf .cff-venv
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install portable runtime and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip install --no-deps -e .
+
+      - name: Verify dependency integrity
+        run: python -m pip check
+
+      - name: Lint (ruff)
+        run: ruff check src tests examples
+
+      - name: Test suite (unit, security, HTTP Host/Origin, equivalence, regression, protocol, forensic)
+        run: pytest -v
+
+      - name: Build wheel and sdist (PEP 639 isolated build)
+        run: python -m build
+
+      - name: Test directly from extracted source distribution (sdist)
+        shell: bash
+        run: |
+          rm -rf .sdist-test
+          mkdir -p .sdist-test
+          tar -xzf dist/decompstat_mcp-*.tar.gz -C .sdist-test
+          SDIST_DIR=$(ls -d .sdist-test/decompstat_mcp-*)
+          pytest -v "$SDIST_DIR/tests"
+          rm -rf .sdist-test
+
+      - name: Clean wheel smoke test (CLI version and zero-MCP backend import)
+        shell: bash
+        run: |
+          python -m venv .wheel-smoke-venv
+          if [ -x ".wheel-smoke-venv/Scripts/python.exe" ]; then
+            VENV_PY=".wheel-smoke-venv/Scripts/python.exe"
+            VENV_CLI=".wheel-smoke-venv/Scripts/decompstat-mcp.exe"
+          else
+            VENV_PY=".wheel-smoke-venv/bin/python"
+            VENV_CLI=".wheel-smoke-venv/bin/decompstat-mcp"
+          fi
+          "$VENV_PY" -m pip install -r requirements.txt
+          "$VENV_PY" -m pip install --no-deps dist/decompstat_mcp-*.whl
+          "$VENV_PY" -m pip check
+          "$VENV_CLI" --version
+          "$VENV_PY" -c "import sys; sys.modules['fastmcp']=None; sys.modules['mcp']=None; import decompstat_mcp.core, decompstat_mcp.stats.bindings; print('ZERO_MCP_IMPORT_OK')"
+          rm -rf .wheel-smoke-venv

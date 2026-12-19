@@ -1,0 +1,10 @@
+include LICENSE
+include THIRD_PARTY_NOTICES.md
+include CITATION.cff
+include CHANGELOG.md
+include SECURITY.md
+include README.md
+include requirements.txt
+include requirements-dev.txt
+recursive-include tests *.py
+recursive-include examples *

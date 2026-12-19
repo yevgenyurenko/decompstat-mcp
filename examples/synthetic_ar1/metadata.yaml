@@ -1,0 +1,9 @@
+schema_version: '0.1'
+energy_unit: kcal/mol
+sign_convention: negative_is_stabilizing
+snapshots_shared_across_methods: true
+snapshot_definition: Synthetic paired AR(1) frames F0001..F0060 shared across GB_IGB2
+  and GB_IGB5.
+provenance:
+  generator: examples/synthetic_ar1/generate_example.py
+  seed: 20260101
